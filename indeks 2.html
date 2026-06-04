@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI - Simple Present Tense bersama Bu Pina</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6, #06b6d4);
+            color: #1f2937;
+            overflow: hidden; /* App-like feel, no global scroll */
+            touch-action: none; /* Prevent pinch zoom on IFP */
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Nunito', sans-serif;
+        }
+        .screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23ffffff" fill-opacity="0.05"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+        }
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+        /* Custom Scrollbar for IFP */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.5); }
+        
+        .btn-press { transition: transform 0.1s; }
+        .btn-press:active { transform: scale(0.95); }
+        
+        .level-card.locked { opacity: 0.6; filter: grayscale(100%); pointer-events: none; }
+        .challenge-badge.locked { background-color: #d1d5db; color: #6b7280; pointer-events: none; }
+        .challenge-badge.completed { background-color: #10b981; color: white; border: 2px solid #059669; }
+        .challenge-badge.available { background-color: #f59e0b; color: white; cursor: pointer; animation: pulse 2s infinite; }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        .avatar-bu-pina {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        /* Disable text selection on UI elements */
+        .no-select { user-select: none; -webkit-user-select: none; }
+    </style>
+</head>
+<body class="w-full h-full text-gray-800">
+
+    <button onclick="toggleFullScreen()" class="fixed top-4 right-4 z-50 bg-white/20 hover:bg-white/40 text-white rounded-full w-14 h-14 flex items-center justify-center backdrop-blur-md transition-all shadow-lg text-2xl btn-press">
+        <i class="fas fa-expand" id="fullscreen-icon"></i>
+    </button>
+
+    <div id="screen-welcome" class="screen active flex-col items-center justify-center p-8">
+        <div class="glass-panel w-full max-w-4xl rounded-3xl p-8 flex flex-col md:flex-row items-center gap-10" style="animation: bounceIn 0.8s ease-out;">
+            
+            <div class="w-full md:w-5/12 flex flex-col items-center">
+                <!-- Avatar Placeholder -->
+                <div class="w-48 h-48 md:w-64 md:h-64 bg-yellow-300 rounded-full border-8 border-white shadow-xl flex items-center justify-center avatar-bu-pina mb-4 relative overflow-hidden">
+                    <img src="https://placehold.co/300x300/fcd34d/d97706?text=Bu+Pina\n(Guru)" alt="Bu Pina" class="w-full h-full object-cover">
+                </div>
+                <div class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-xl shadow-md transform -translate-y-6">
+                    Bu Pina
+                </div>
+            </div>
+
+            <div class="w-full md:w-7/12 flex flex-col">
+                <h1 class="font-heading text-4xl md:text-5xl font-black text-blue-900 mb-4">Selamat Datang, Anak Hebat!</h1>
+                <p class="text-xl mb-6 text-gray-600 leading-relaxed">
+                    Halo! Ibu Pina sangat senang bertemu dengan kalian hari ini. Mari kita belajar mengidentifikasi dan membuat kalimat <span class="font-bold text-blue-600">Simple Present Tense</span> dengan cara yang seru dan kreatif!
+                </p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-lg font-bold text-gray-700 mb-2">Siapa namamu?</label>
+                        <input type="text" id="input-nama" placeholder="Ketik nama lengkapmu di sini..." class="w-full text-xl p-4 rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-200 transition-all outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-lg font-bold text-gray-700 mb-2">Asal Sekolah</label>
+                        <input type="text" id="input-sekolah" placeholder="Misal: SMPN 1 Nusantara" class="w-full text-xl p-4 rounded-xl border-2 border-gray-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-200 transition-all outline-none">
+                    </div>
+                    <div id="error-login" class="text-red-500 font-bold hidden"><i class="fas fa-exclamation-circle mr-2"></i>Tolong isi nama dan sekolahmu dulu ya!</div>
+                    <button onclick="startGame()" class="btn-press w-full bg-gradient-to-r from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 text-white font-bold text-2xl py-4 rounded-xl shadow-lg mt-4 flex items-center justify-center gap-3">
+                        <i class="fas fa-rocket"></i> Mulai Petualangan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-menu" class="screen flex-col items-center p-8 relative">
+        <div class="w-full max-w-6xl mt-12">
+            <div class="glass-panel rounded-3xl p-6 mb-8 flex justify-between items-center no-select">
+                <div>
+                    <h2 class="font-heading text-3xl font-black text-blue-900" id="welcome-text">Halo, Siswa!</h2>
+                    <p class="text-lg text-gray-600 font-semibold" id="school-text">Siap belajar hari ini?</p>
+                </div>
+                <div class="bg-blue-100 text-blue-800 px-6 py-3 rounded-2xl font-bold flex items-center gap-3 text-xl border-2 border-blue-200">
+                    <i class="fas fa-star text-yellow-500"></i>
+                    <span id="global-progress">Progres: 0%</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 no-select">
+                <!-- Menu 1 -->
+                <div onclick="showScreen('screen-tujuan')" class="btn-press bg-white rounded-3xl p-6 shadow-xl border-b-8 border-indigo-500 cursor-pointer hover:-translate-y-2 transition-transform flex flex-col items-center text-center">
+                    <div class="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-500 text-4xl mb-4">
+                        <i class="fas fa-bullseye"></i>
+                    </div>
+                    <h3 class="font-heading text-2xl font-bold mb-2">Tujuan & Panduan</h3>
+                    <p class="text-gray-500 font-medium">Apa yang akan kita capai dan cara pakainya.</p>
+                </div>
+                <!-- Menu 2 -->
+                <div onclick="showScreen('screen-materi')" class="btn-press bg-white rounded-3xl p-6 shadow-xl border-b-8 border-blue-500 cursor-pointer hover:-translate-y-2 transition-transform flex flex-col items-center text-center">
+                    <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-4xl mb-4">
+                        <i class="fas fa-book-open"></i>
+                    </div>
+                    <h3 class="font-heading text-2xl font-bold mb-2">Rangkuman Materi</h3>
+                    <p class="text-gray-500 font-medium">Pelajari struktur kalimat Simple Present Tense.</p>
+                </div>
+                <!-- Menu 3 -->
+                <div onclick="showScreen('screen-adventure')" class="btn-press bg-white rounded-3xl p-6 shadow-xl border-b-8 border-orange-500 cursor-pointer hover:-translate-y-2 transition-transform flex flex-col items-center text-center relative">
+                    <div class="w-24 h-24 bg-orange-100 rounded-full flex items-center justify-center text-orange-500 text-4xl mb-4">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3 class="font-heading text-2xl font-bold mb-2">Ayo Berpetualang!</h3>
+                    <p class="text-gray-500 font-medium">Uji kemampuanmu di 3 Level seru.</p>
+                    <div class="absolute -top-4 -right-4 bg-red-500 text-white font-bold px-4 py-1 rounded-full animate-bounce">HOTS!</div>
+                </div>
+                <!-- Menu 4 -->
+                <div onclick="showScreen('screen-sumatif')" class="btn-press bg-white rounded-3xl p-6 shadow-xl border-b-8 border-green-500 cursor-pointer hover:-translate-y-2 transition-transform flex flex-col items-center text-center">
+                    <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-green-500 text-4xl mb-4">
+                        <i class="fas fa-medal"></i>
+                    </div>
+                    <h3 class="font-heading text-2xl font-bold mb-2">Asesmen Sumatif</h3>
+                    <p class="text-gray-500 font-medium">Tugas akhir proyek kreatif untukmu.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-tujuan" class="screen flex-col items-center p-8">
+        <div class="w-full max-w-5xl mt-12 flex justify-between items-center mb-6 no-select">
+            <button onclick="showScreen('screen-menu')" class="btn-press bg-white/30 hover:bg-white/50 backdrop-blur text-white text-xl font-bold py-3 px-6 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Kembali ke Menu
+            </button>
+            <h2 class="font-heading text-4xl font-black text-white drop-shadow-lg">Tujuan & Panduan</h2>
+            <div class="w-32"></div> <!-- Spacer -->
+        </div>
+
+        <div class="glass-panel w-full max-w-5xl rounded-3xl p-8 flex flex-col gap-8">
+            <div class="bg-blue-50 border-l-8 border-blue-500 p-6 rounded-r-2xl">
+                <h3 class="font-heading text-2xl font-bold text-blue-900 mb-3"><i class="fas fa-bullseye text-blue-500 mr-2"></i> Tujuan Pembelajaran</h3>
+                <p class="text-xl text-gray-700 leading-relaxed">
+                    Setelah menggunakan multimedia ini, peserta didik kelas 8 diharapkan mampu <strong>mengidentifikasi struktur dan pola kalimat Simple Present Tense</strong> berdasarkan gagasan, dan mampu merangkainya menjadi <strong>kalimat kompleks secara kreatif</strong>.
+                </p>
+            </div>
+
+            <div>
+                <h3 class="font-heading text-2xl font-bold text-gray-800 mb-4"><i class="fas fa-list-ol text-orange-500 mr-2"></i> Panduan Penggunaan (Khusus Papan Interaktif)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow border-2 border-gray-100 flex items-start gap-4">
+                        <div class="bg-orange-100 text-orange-600 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl shrink-0">1</div>
+                        <div>
+                            <h4 class="font-bold text-lg">Sentuh Menu Utama</h4>
+                            <p class="text-gray-600">Gunakan jari atau stylus untuk menyentuh menu. Mulailah dari 'Rangkuman Materi' sebelum bermain.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow border-2 border-gray-100 flex items-start gap-4">
+                        <div class="bg-orange-100 text-orange-600 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl shrink-0">2</div>
+                        <div>
+                            <h4 class="font-bold text-lg">Selesaikan Berurutan</h4>
+                            <p class="text-gray-600">Di menu Petualangan, kamu harus menyelesaikan tantangan Mudah, Sedang, lalu Sulit secara berurutan.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow border-2 border-gray-100 flex items-start gap-4">
+                        <div class="bg-orange-100 text-orange-600 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl shrink-0">3</div>
+                        <div>
+                            <h4 class="font-bold text-lg">Gunakan Keyboard Virtual</h4>
+                            <p class="text-gray-600">Saat diminta mengetik jawaban (HOTS), sentuh kotak teks dan gunakan keyboard layar untuk mengetik.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow border-2 border-gray-100 flex items-start gap-4">
+                        <div class="bg-orange-100 text-orange-600 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl shrink-0">4</div>
+                        <div>
+                            <h4 class="font-bold text-lg">Proyek Akhir</h4>
+                            <p class="text-gray-600">Setelah menyelesaikan semua level game, buka menu 'Asesmen Sumatif' untuk melihat tugas proyek akhirmu.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-materi" class="screen flex-col items-center p-8">
+        <div class="w-full max-w-6xl mt-12 flex justify-between items-center mb-6 no-select">
+            <button onclick="showScreen('screen-menu')" class="btn-press bg-white/30 hover:bg-white/50 backdrop-blur text-white text-xl font-bold py-3 px-6 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </button>
+            <h2 class="font-heading text-4xl font-black text-white drop-shadow-lg">Rangkuman Materi</h2>
+            <div class="w-32"></div>
+        </div>
+
+        <div class="glass-panel w-full max-w-6xl rounded-3xl flex flex-col md:flex-row overflow-hidden h-[70vh]">
+            <!-- Sidebar / Tabs -->
+            <div class="w-full md:w-1/3 bg-gray-50 border-r border-gray-200 flex flex-col p-4 gap-2 overflow-y-auto">
+                <button onclick="showMateriTab('konsep')" id="tab-konsep" class="materi-tab btn-press w-full text-left p-4 rounded-xl font-bold text-lg bg-blue-500 text-white shadow-md transition-all">1. Apa itu Simple Present?</button>
+                <button onclick="showMateriTab('struktur')" id="tab-struktur" class="materi-tab btn-press w-full text-left p-4 rounded-xl font-bold text-lg bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 transition-all">2. Struktur & Pola</button>
+                <button onclick="showMateriTab('kompleks')" id="tab-kompleks" class="materi-tab btn-press w-full text-left p-4 rounded-xl font-bold text-lg bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 transition-all">3. Kalimat Kompleks</button>
+                <button onclick="showMateriTab('contoh')" id="tab-contoh" class="materi-tab btn-press w-full text-left p-4 rounded-xl font-bold text-lg bg-white text-gray-600 hover:bg-gray-100 border border-gray-200 transition-all">4. Contoh Teks</button>
+            </div>
+            
+            <!-- Content Area -->
+            <div class="w-full md:w-2/3 p-8 overflow-y-auto bg-white" id="materi-content">
+                <!-- Konsep -->
+                <div id="content-konsep" class="materi-section">
+                    <h3 class="font-heading text-3xl font-bold text-blue-900 mb-4">Apa itu Simple Present Tense?</h3>
+                    <img src="https://placehold.co/600x250/e0f2fe/0369a1?text=Habits+and+Facts" alt="Ilustrasi" class="rounded-xl w-full object-cover mb-6">
+                    <p class="text-xl text-gray-700 leading-relaxed mb-4">
+                        <strong>Simple Present Tense</strong> adalah bentuk waktu (tense) yang digunakan untuk menyatakan tiga hal utama:
+                    </p>
+                    <ul class="list-disc pl-8 text-xl text-gray-700 space-y-3">
+                        <li><span class="font-bold text-orange-600">Fakta (General Truth):</span> Sesuatu yang kebenarannya diakui secara umum. (Contoh: Matahari terbit dari timur).</li>
+                        <li><span class="font-bold text-green-600">Kebiasaan (Habitual Action):</span> Aktivitas yang dilakukan berulang-ulang atau rutinitas sehari-hari.</li>
+                        <li><span class="font-bold text-purple-600">Keadaan saat ini:</span> Sesuatu yang terjadi pada saat pembicaraan berlangsung dalam konteks umum.</li>
+                    </ul>
+                </div>
+
+                <!-- Struktur -->
+                <div id="content-struktur" class="materi-section hidden">
+                    <h3 class="font-heading text-3xl font-bold text-blue-900 mb-4">Struktur dan Pola Kalimat</h3>
+                    <p class="text-xl text-gray-700 mb-6">Secara umum, pola kalimat dasar Simple Present Tense adalah:</p>
+                    
+                    <div class="space-y-6">
+                        <div class="bg-green-50 p-6 rounded-2xl border-2 border-green-200">
+                            <h4 class="font-bold text-xl text-green-800 mb-2">(+) Kalimat Positif</h4>
+                            <p class="text-2xl font-mono bg-white p-3 rounded-lg text-center font-bold text-gray-800 mb-2">Subject + V1 (s/es) + Object</p>
+                            <p class="text-lg text-gray-600">Contoh: <em>Budi <strong>reads</strong> a book every night.</em></p>
+                            <p class="text-sm mt-2 text-red-600">*Gunakan akhiran -s/-es hanya jika Subject adalah He, She, It (Tunggal).</p>
+                        </div>
+                        <div class="bg-red-50 p-6 rounded-2xl border-2 border-red-200">
+                            <h4 class="font-bold text-xl text-red-800 mb-2">(-) Kalimat Negatif</h4>
+                            <p class="text-2xl font-mono bg-white p-3 rounded-lg text-center font-bold text-gray-800 mb-2">Subject + do/does + not + V1 + Object</p>
+                            <p class="text-lg text-gray-600">Contoh: <em>Budi <strong>does not read</strong> a comic every night.</em></p>
+                        </div>
+                        <div class="bg-blue-50 p-6 rounded-2xl border-2 border-blue-200">
+                            <h4 class="font-bold text-xl text-blue-800 mb-2">(?) Kalimat Tanya</h4>
+                            <p class="text-2xl font-mono bg-white p-3 rounded-lg text-center font-bold text-gray-800 mb-2">Do/Does + Subject + V1 + Object ?</p>
+                            <p class="text-lg text-gray-600">Contoh: <em><strong>Does</strong> Budi <strong>read</strong> a book every night?</em></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kompleks -->
+                <div id="content-kompleks" class="materi-section hidden">
+                    <h3 class="font-heading text-3xl font-bold text-blue-900 mb-4">Merangkai Kalimat Kompleks</h3>
+                    <p class="text-xl text-gray-700 leading-relaxed mb-6">
+                        Kalimat kompleks menggabungkan satu gagasan utama (Induk Kalimat) dengan gagasan pendukung (Anak Kalimat) menggunakan kata penghubung (Conjunction) seperti <strong>because, although, if, when, while</strong>.
+                    </p>
+                    <div class="bg-yellow-50 p-6 rounded-2xl border-2 border-yellow-300">
+                        <h4 class="font-bold text-2xl text-yellow-800 mb-4">Contoh Kreatif:</h4>
+                        
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-500 font-bold">Kalimat Sederhana 1:</p>
+                            <p class="text-lg italic">My mother cooks breakfast.</p>
+                            <p class="text-sm text-gray-500 font-bold mt-2">Kalimat Sederhana 2:</p>
+                            <p class="text-lg italic">I prepare my school bag.</p>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-xl shadow-inner border border-yellow-200 mt-4">
+                            <p class="text-sm text-gray-500 font-bold mb-1">Digabung menjadi Kalimat Kompleks (Complex Sentence):</p>
+                            <p class="text-2xl font-bold text-indigo-700">
+                                My mother <span class="text-green-600">cooks</span> breakfast <u class="text-red-500">while</u> I <span class="text-green-600">prepare</span> my school bag.
+                            </p>
+                            <p class="text-sm text-gray-600 mt-2">Ket: Dua kegiatan rutinitas digabungkan dengan "while" (sementara/sedangkan).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contoh -->
+                <div id="content-contoh" class="materi-section hidden">
+                    <h3 class="font-heading text-3xl font-bold text-blue-900 mb-4">Contoh Teks Rutinitas (Daily Routine)</h3>
+                    <p class="text-xl text-gray-700 mb-4">Bacalah teks di bawah ini. Perhatikan kata kerja (V1) yang dicetak tebal.</p>
+                    
+                    <div class="bg-gray-100 p-8 rounded-2xl shadow-inner text-xl leading-loose font-serif">
+                        <p>
+                            My name is Sarah. I <strong class="text-blue-600">wake up</strong> at 5.00 AM every day because my school <strong class="text-blue-600">starts</strong> early. 
+                            After I <strong class="text-blue-600">take</strong> a bath, my family and I <strong class="text-blue-600">eat</strong> breakfast together. 
+                            My father <strong class="text-blue-600">drinks</strong> coffee, although he <strong class="text-blue-600">does not like</strong> it too sweet. 
+                            I <strong class="text-blue-600">go</strong> to school by bus. My friends and I <strong class="text-blue-600">study</strong> hard because we <strong class="text-blue-600">want</strong> to be successful.
+                        </p>
+                    </div>
+                    <div class="mt-6 bg-blue-50 p-4 rounded-xl border-l-4 border-blue-500">
+                        <p class="text-gray-700"><strong>Tugasmu:</strong> Dapatkah kamu menemukan kalimat kompleks pada teks di atas? (Petunjuk: cari kata 'because' dan 'although').</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-adventure" class="screen flex-col items-center p-8 relative">
+        <div class="w-full max-w-6xl mt-12 flex justify-between items-center mb-6 no-select">
+            <button onclick="showScreen('screen-menu')" class="btn-press bg-white/30 hover:bg-white/50 backdrop-blur text-white text-xl font-bold py-3 px-6 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Menu Utama
+            </button>
+            <h2 class="font-heading text-4xl font-black text-white drop-shadow-lg text-center">Peta Petualangan HOTS</h2>
+            <div class="w-40 text-right">
+                <div class="bg-white/80 rounded-full px-4 py-2 font-bold text-blue-900 inline-block shadow-lg">
+                    Skor: <span id="adventure-score">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full max-w-6xl mb-8 bg-white/30 p-2 rounded-full backdrop-blur">
+            <div class="w-full bg-gray-200 rounded-full h-6 overflow-hidden relative">
+                <div id="adventure-progress-bar" class="bg-gradient-to-r from-green-400 to-green-600 h-6 transition-all duration-1000 ease-out" style="width: 0%"></div>
+                <div class="absolute inset-0 flex items-center justify-center font-bold text-sm text-gray-800 mix-blend-overlay" id="adventure-progress-text">0/9 Tantangan Selesai</div>
+            </div>
+        </div>
+
+        <div class="glass-panel w-full max-w-6xl rounded-3xl p-8 flex-grow overflow-y-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="level-container">
+                <!-- Levels will be injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-challenge" class="screen flex-col items-center p-8 bg-gray-900/90 backdrop-blur-md">
+        <div class="w-full max-w-4xl mt-10">
+            <div class="bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[85vh]">
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-indigo-600 to-blue-500 p-6 flex justify-between items-center text-white">
+                    <div>
+                        <h2 class="font-heading text-3xl font-black" id="challenge-title">Level 1 - Mudah</h2>
+                        <p class="text-blue-100 font-semibold" id="challenge-theme">Tema: Hobiku</p>
+                    </div>
+                    <button onclick="closeChallenge()" class="btn-press bg-white/20 hover:bg-white/40 rounded-full w-12 h-12 flex items-center justify-center text-xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Content Area -->
+                <div class="p-8 flex-grow overflow-y-auto flex flex-col">
+                    <div class="bg-yellow-50 border-l-8 border-yellow-400 p-6 rounded-r-2xl mb-6 shadow-sm">
+                        <h4 class="font-bold text-yellow-800 text-lg mb-2"><i class="fas fa-book-reader mr-2"></i> Konteks Cerita:</h4>
+                        <p class="text-xl text-gray-800 leading-relaxed" id="challenge-context">
+                            <!-- Injected context -->
+                        </p>
+                    </div>
+
+                    <div class="mb-6">
+                        <h4 class="font-bold text-gray-800 text-xl mb-3"><i class="fas fa-question-circle text-indigo-500 mr-2"></i> Pertanyaan HOTS:</h4>
+                        <p class="text-2xl text-gray-700 font-semibold leading-relaxed" id="challenge-question">
+                            <!-- Injected question -->
+                        </p>
+                    </div>
+
+                    <div class="flex-grow flex flex-col">
+                        <label class="font-bold text-gray-600 mb-2">Jawabanmu:</label>
+                        <textarea id="challenge-answer" class="flex-grow w-full border-2 border-gray-300 rounded-2xl p-6 text-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all outline-none resize-none shadow-inner" placeholder="Ketik jawaban uraianmu di sini menggunakan keyboard..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Footer / Action -->
+                <div class="bg-gray-50 p-6 border-t border-gray-200 flex justify-end gap-4">
+                    <div id="challenge-error" class="text-red-500 font-bold flex items-center mr-auto hidden">
+                        <i class="fas fa-exclamation-triangle mr-2"></i> Jawaban tidak boleh kosong!
+                    </div>
+                    <button onclick="submitAnswer()" class="btn-press bg-green-500 hover:bg-green-600 text-white font-bold text-2xl py-4 px-10 rounded-2xl shadow-lg flex items-center gap-3">
+                        <i class="fas fa-paper-plane"></i> Simpan Jawaban
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-sumatif" class="screen flex-col items-center p-8">
+        <div class="w-full max-w-5xl mt-12 flex justify-between items-center mb-6 no-select">
+            <button onclick="showScreen('screen-menu')" class="btn-press bg-white/30 hover:bg-white/50 backdrop-blur text-white text-xl font-bold py-3 px-6 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </button>
+            <h2 class="font-heading text-4xl font-black text-white drop-shadow-lg">Asesmen Sumatif</h2>
+            <div class="w-32"></div>
+        </div>
+
+        <div class="glass-panel w-full max-w-5xl rounded-3xl p-10">
+            <div class="text-center mb-10">
+                <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-green-500 text-5xl mx-auto mb-4">
+                    <i class="fas fa-project-diagram"></i>
+                </div>
+                <h3 class="font-heading text-4xl font-black text-gray-800">Proyek Akhir: "My Hero's Daily Life"</h3>
+                <p class="text-xl text-gray-600 mt-2">Terapkan apa yang sudah kamu pelajari ke dalam karya kreatif!</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-8 border-2 border-green-200 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-green-500 text-white font-bold px-6 py-2 rounded-bl-2xl">
+                    Tugas Praktik
+                </div>
+                
+                <h4 class="font-bold text-2xl text-gray-800 mb-4">Instruksi Tugas:</h4>
+                <ol class="list-decimal pl-6 text-xl text-gray-700 space-y-4 mb-8">
+                    <li>Pilihlah salah satu tokoh pahlawan, idola, atau anggota keluarga yang paling kamu inspirasi.</li>
+                    <li>Buatlah sebuah <strong>Poster Digital</strong> (menggunakan Canva/aplikasi lain) atau <strong>Video Pendek</strong>.</li>
+                    <li>Deskripsikan rutinitas sehari-hari mereka (Daily Routine) atau fakta tentang mereka menggunakan <strong>Simple Present Tense</strong>.</li>
+                    <li>Syarat wajib: Dalam deskripsimu, buatlah minimal <strong>3 kalimat kompleks</strong> yang menggabungkan dua aktivitas/gagasan (gunakan kata <em>because, although, when, while</em> dll).</li>
+                    <li>Kumpulkan hasil karyamu di Google Classroom kelas Bahasa Inggris Bu Pina atau presentasikan di depan kelas!</li>
+                </ol>
+
+                <div class="bg-blue-50 p-6 rounded-xl flex items-center gap-6 border-l-8 border-blue-500">
+                    <i class="fas fa-lightbulb text-4xl text-yellow-500 animate-pulse"></i>
+                    <div>
+                        <h5 class="font-bold text-xl text-blue-900 mb-1">Tips dari Bu Pina:</h5>
+                        <p class="text-lg text-gray-700">Jangan takut salah! Gunakan imajinasimu. Kalimat yang kreatif jauh lebih bermakna daripada sekadar menyalin dari buku.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+                <button onclick="showScreen('screen-menu')" class="btn-press bg-gray-800 hover:bg-gray-900 text-white font-bold text-xl py-4 px-10 rounded-2xl shadow-lg">
+                    Saya Mengerti, Kembali ke Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-success" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-10 max-w-lg w-full text-center shadow-2xl" style="animation: bounceIn 0.5s ease-out;">
+            <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-green-500 text-5xl mx-auto mb-6">
+                <i class="fas fa-check"></i>
+            </div>
+            <h3 class="font-heading text-3xl font-black text-gray-800 mb-2">Jawaban Disimpan!</h3>
+            <p class="text-xl text-gray-600 mb-8">Kerja bagus! Jawaban uraianmu telah disimpan di sistem untuk dinilai oleh Bu Pina.</p>
+            <button onclick="closeModalSuccess()" class="btn-press bg-blue-600 hover:bg-blue-700 text-white font-bold text-2xl py-4 px-10 rounded-2xl shadow-lg w-full">
+                Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let userData = { name: '', school: '' };
+        let currentChallenge = null;
+        let score = 0;
+
+        // Progress Tracking [Level][Difficulty] = true/false (completed)
+        const progress = {
+            1: { mudah: false, sedang: false, sulit: false },
+            2: { mudah: false, sedang: false, sulit: false },
+            3: { mudah: false, sedang: false, sulit: false }
+        };
+
+        // HOTS Data (Bahasa Indonesia Instructions, English/Indo Context)
+        const hotsData = {
+            1: {
+                title: "Level 1: Rutinitas Budi",
+                mudah: {
+                    context: "Budi adalah anak yang rajin. Setiap pagi ia bangun pukul 5 lalu merapikan tempat tidur. Ia sarapan sebelum mandi.",
+                    question: "Identifikasi kegiatan Budi. Tuliskan 2 kalimat Simple Present Tense (dalam bahasa Inggris) tentang rutinitas Budi di pagi hari berdasarkan teks di atas."
+                },
+                sedang: {
+                    context: "Budi punya kebiasaan: 'He always plays football in the afternoon, but he does not play when it rains.'",
+                    question: "Ubah kalimat Budi bermain bola tersebut menjadi bentuk kalimat interogatif (Tanya) yang benar, lalu jelaskan apa maksud gagasan tersebut!"
+                },
+                sulit: {
+                    context: "Budi bersekolah sambil membantu ibunya di toko.",
+                    question: "Buatlah 1 kalimat KOMPLEKS secara kreatif menggunakan Simple Present Tense yang menceritakan bahwa Budi membantu ibunya karena ia anak yang baik!"
+                }
+            },
+            2: {
+                title: "Level 2: Fakta Alam",
+                mudah: {
+                    context: "Matahari selalu terbit di timur dan tenggelam di barat. Ini adalah fakta alam (General Truth).",
+                    question: "Buatlah kalimat bahasa Inggris dari fakta di atas menggunakan aturan Simple Present Tense."
+                },
+                sedang: {
+                    context: "Bumi mengelilingi matahari, dan bulan mengelilingi bumi.",
+                    question: "Identifikasi subjek dan kata kerja (verb) dari kalimat 'The Earth goes around the Sun'. Mengapa kata kerjanya ditambah akhiran '-es'?"
+                },
+                sulit: {
+                    context: "Hewan nokturnal aktif di malam hari dan tidur di siang hari.",
+                    question: "Secara kreatif, buatlah kalimat kompleks menceritakan hewan nokturnal pilihanmu (misal: Kelelawar). Gunakan kata penghubung (conjunction) yang tepat."
+                }
+            },
+            3: {
+                title: "Level 3: Pekerjaan & Cita-cita",
+                mudah: {
+                    context: "Seorang dokter bertugas merawat pasien yang sakit di rumah sakit.",
+                    question: "Tuliskan deskripsi pekerjaan dokter tersebut dalam 2 kalimat Simple Present Tense berbahasa Inggris."
+                },
+                sedang: {
+                    context: "Ayah Rina adalah koki. Ia memasak makanan lezat setiap hari. Namun, ia tidak memasak di rumah.",
+                    question: "Rangkaikan gagasan di atas menjadi kalimat negatif bahasa Inggris yang tepat tentang ayah Rina yang tidak memasak di rumah."
+                },
+                sulit: {
+                    context: "Setiap pekerjaan memiliki peran penting dalam masyarakat.",
+                    question: "Apa cita-citamu? Jelaskan rutinitas pekerjaan cita-citamu kelak dalam 1 paragraf pendek yang berisi kalimat sederhana dan kalimat kompleks menggunakan Simple Present Tense!"
+                }
+            }
+        };
+
+        // Utility: Show/Hide Screens
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            if (screenId === 'screen-adventure') {
+                renderLevels();
+                updateGlobalProgress();
+            }
+        }
+
+        // Initialize Game
+        function startGame() {
+            const nameInput = document.getElementById('input-nama').value.trim();
+            const schoolInput = document.getElementById('input-sekolah').value.trim();
+            
+            if (!nameInput || !schoolInput) {
+                document.getElementById('error-login').classList.remove('hidden');
+                return;
+            }
+            
+            document.getElementById('error-login').classList.add('hidden');
+            userData.name = nameInput;
+            userData.school = schoolInput;
+            
+            document.getElementById('welcome-text').innerText = `Halo, ${userData.name}!`;
+            document.getElementById('school-text').innerText = `Dari ${userData.school} - Siap belajar hari ini?`;
+            
+            showScreen('screen-menu');
+        }
+
+        // Fullscreen API Handling
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+                document.getElementById('fullscreen-icon').classList.replace('fa-expand', 'fa-compress');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    document.getElementById('fullscreen-icon').classList.replace('fa-compress', 'fa-expand');
+                }
+            }
+        }
+
+        // Materi Tabs Logic
+        function showMateriTab(tabId) {
+            // reset styles
+            document.querySelectorAll('.materi-tab').forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white', 'shadow-md');
+                btn.classList.add('bg-white', 'text-gray-600');
+            });
+            // hide contents
+            document.querySelectorAll('.materi-section').forEach(sec => sec.classList.add('hidden'));
+            
+            // set active
+            document.getElementById(`tab-${tabId}`).classList.remove('bg-white', 'text-gray-600');
+            document.getElementById(`tab-${tabId}`).classList.add('bg-blue-500', 'text-white', 'shadow-md');
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+        }
+
+        function renderLevels() {
+            const container = document.getElementById('level-container');
+            container.innerHTML = '';
+
+            const difficulties = ['mudah', 'sedang', 'sulit'];
+            const diffLabels = ['Mudah', 'Sedang', 'Sulit'];
+
+            for (let i = 1; i <= 3; i++) {
+                // Check if previous level is completely done
+                let isLevelUnlocked = true;
+                if (i > 1) {
+                    const prevLvl = progress[i-1];
+                    if (!prevLvl.mudah || !prevLvl.sedang || !prevLvl.sulit) {
+                        isLevelUnlocked = false;
+                    }
+                }
+
+                const levelCard = document.createElement('div');
+                levelCard.className = `level-card bg-white rounded-3xl p-6 shadow-xl border-t-8 ${isLevelUnlocked ? 'border-blue-500' : 'border-gray-400 locked'} flex flex-col`;
+                
+                let html = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-heading text-2xl font-bold text-gray-800">Level ${i}</h3>
+                        ${!isLevelUnlocked ? '<i class="fas fa-lock text-2xl text-gray-400"></i>' : '<i class="fas fa-unlock text-2xl text-blue-500"></i>'}
+                    </div>
+                    <p class="text-lg text-gray-600 mb-6 flex-grow">${hotsData[i].title}</p>
+                    <div class="flex flex-col gap-3">
+                `;
+
+                // Render Difficulty Badges
+                difficulties.forEach((diff, index) => {
+                    // Check if difficulty is unlocked
+                    // Rule: 'mudah' is always unlocked if level is unlocked.
+                    // 'sedang' requires 'mudah'. 'sulit' requires 'sedang'.
+                    let isDiffUnlocked = isLevelUnlocked;
+                    if (index === 1 && !progress[i].mudah) isDiffUnlocked = false;
+                    if (index === 2 && !progress[i].sedang) isDiffUnlocked = false;
+
+                    const isDone = progress[i][diff];
+                    
+                    let badgeClass = '';
+                    let icon = '';
+                    
+                    if (isDone) {
+                        badgeClass = 'completed';
+                        icon = '<i class="fas fa-check-circle"></i>';
+                    } else if (isDiffUnlocked) {
+                        badgeClass = 'available btn-press';
+                        icon = '<i class="fas fa-play-circle"></i>';
+                    } else {
+                        badgeClass = 'locked';
+                        icon = '<i class="fas fa-lock"></i>';
+                    }
+
+                    const onClickAttr = isDiffUnlocked && !isDone ? `onclick="openChallenge(${i}, '${diff}')"` : '';
+
+                    html += `
+                        <div ${onClickAttr} class="challenge-badge ${badgeClass} p-4 rounded-xl font-bold text-lg flex justify-between items-center transition-all">
+                            <span>${diffLabels[index]}</span>
+                            ${icon}
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+                levelCard.innerHTML = html;
+                container.appendChild(levelCard);
+            }
+        }
+
+        function openChallenge(level, difficulty) {
+            currentChallenge = { level, difficulty };
+            const data = hotsData[level][difficulty];
+            
+            // Format Title
+            const diffCap = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+            document.getElementById('challenge-title').innerText = `Level ${level} - ${diffCap}`;
+            document.getElementById('challenge-theme').innerText = `Tema: ${hotsData[level].title.split(': ')[1]}`;
+            
+            // Content
+            document.getElementById('challenge-context').innerText = data.context;
+            document.getElementById('challenge-question').innerText = data.question;
+            
+            // Reset input
+            document.getElementById('challenge-answer').value = '';
+            document.getElementById('challenge-error').classList.add('hidden');
+            
+            // Show screen
+            document.getElementById('screen-adventure').classList.remove('active');
+            document.getElementById('screen-challenge').classList.add('active');
+        }
+
+        function closeChallenge() {
+            document.getElementById('screen-challenge').classList.remove('active');
+            document.getElementById('screen-adventure').classList.add('active');
+            currentChallenge = null;
+        }
+
+        function submitAnswer() {
+            const answer = document.getElementById('challenge-answer').value.trim();
+            if (!answer) {
+                document.getElementById('challenge-error').classList.remove('hidden');
+                return;
+            }
+
+            // Save Progress
+            if (currentChallenge) {
+                progress[currentChallenge.level][currentChallenge.difficulty] = true;
+                score += 100; // arbitrary score for gamification
+                document.getElementById('adventure-score').innerText = score;
+            }
+
+            // Show Success Modal
+            document.getElementById('modal-success').classList.replace('hidden', 'flex');
+        }
+
+        function closeModalSuccess() {
+            document.getElementById('modal-success').classList.replace('flex', 'hidden');
+            closeChallenge(); // Go back to map
+            renderLevels(); // Re-render to unlock next step
+            updateGlobalProgress();
+        }
+
+        // Update Progress Bars
+        function updateGlobalProgress() {
+            let total = 9;
+            let done = 0;
+            
+            for (let i = 1; i <= 3; i++) {
+                if (progress[i].mudah) done++;
+                if (progress[i].sedang) done++;
+                if (progress[i].sulit) done++;
+            }
+            
+            const percentage = Math.round((done / total) * 100);
+            document.getElementById('global-progress').innerText = `Progres: ${percentage}%`;
+            
+            // Update Adventure Bar
+            const advBar = document.getElementById('adventure-progress-bar');
+            if(advBar) advBar.style.width = `${percentage}%`;
+            const advText = document.getElementById('adventure-progress-text');
+            if(advText) advText.innerText = `${done}/${total} Tantangan Selesai`;
+        }
+    </script>
+</body>
+</html>
